@@ -1,0 +1,95 @@
+/* VOICE: matchday fun, tidy like an official programme.
+   IDEA: the printed tournament wallchart you fill in with a pen.
+   PICTURE: fixture cards, pool tables and a bracket where the winners sit in gold.
+   COLOUR and TYPE: pitch green band, white cards, try-line orange, trophy gold; Barlow Condensed + Barlow.
+   LAYOUT: green header with nav and progress, then cards in a responsive grid. */
+:root{color-scheme:light dark;--bg:light-dark(#eef3ee,#08130d);--card:light-dark(#fff,#11241a);--ink:light-dark(#0d1f15,#e8f2ea);--mute:light-dark(#5b6d62,#94ab9c);--line:light-dark(#d5e0d7,#21392b);--pitch:#0c4a2e;--acc:#ff5a36;--win:light-dark(#0c4a2e,#2fbf75);--gold:#e2a908;--goldbg:light-dark(#fff6d6,#3a2f08)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,h4,.cond{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:800;line-height:1.05;margin:0}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* header */
+header{background:var(--pitch);color:#fff;padding:18px 0 0}
+.top{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:end;justify-content:space-between;padding-bottom:18px}
+header h1{font-size:clamp(30px,5vw,46px)}header h1 a{color:inherit;text-decoration:none}
+header p{margin:4px 0 0;color:#cfe6d7;font-size:15px}
+.prog{display:flex;gap:18px;flex-wrap:wrap}
+.pg{width:150px}.pg span{display:flex;justify-content:space-between;font-size:13px;color:#cfe6d7}
+.bar{height:8px;background:#ffffff26;border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc);transition:width .3s}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav a{flex:none;color:#d9ecdf;text-decoration:none;padding:12px 16px;border-radius:10px 10px 0 0;font-weight:600;white-space:nowrap}
+nav a small{opacity:.75;margin-left:6px;font-weight:400}
+nav a[aria-current]{background:var(--bg);color:var(--ink)}
+.hbtn{color:#fff;border:2px solid #ffffff55;border-radius:10px;padding:10px 16px;text-decoration:none;font-weight:600;white-space:nowrap}
+.hbtn.solid{background:var(--acc);border-color:var(--acc)}
+
+/* general */
+main.wrap{padding-top:24px;padding-bottom:56px}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:14px}
+.head h2,.sh{font-size:34px}.sh{margin:30px 0 12px}
+.note{color:var(--mute);font-size:14px}
+.day{font-family:"Barlow Condensed";font-weight:600;font-size:20px;margin:22px 0 8px;color:var(--mute)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.flag{flex:none;width:24px;height:18px;border-radius:3px;box-shadow:0 0 0 1px #0002;object-fit:cover;display:inline-block}
+.btn{display:inline-block;border:0;background:var(--pitch);color:#fff;border-radius:10px;padding:12px 18px;font-weight:600;min-height:44px;text-decoration:none}
+.btn.ghost{background:transparent;border:2px solid var(--line);color:var(--ink)}
+.btn.warn{background:var(--acc)}.btn:disabled{opacity:.45;cursor:not-allowed}
+.next{margin-top:26px;display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.warnbox{background:var(--card);border:1px dashed var(--acc);border-radius:12px;padding:12px 14px;margin-bottom:18px;font-size:15px}
+
+/* match cards */
+.m{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px 12px}
+.meta{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--mute);margin-bottom:8px;flex-wrap:wrap}
+.chip{background:var(--pitch);color:#fff;border-radius:6px;padding:1px 7px;font-weight:600;font-size:12px}.chip.ko{background:var(--acc)}
+.pick{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center}
+.v{color:var(--mute);font-size:13px}
+.t{display:flex;align-items:center;gap:8px;min-height:48px;padding:8px 10px;border:2px solid var(--line);border-radius:10px;background:transparent;text-align:left;font-weight:600;transition:background .15s,border-color .15s,opacity .15s}
+.t:hover:not(:disabled){border-color:var(--win)}
+.t.win{background:var(--win);border-color:var(--win);color:#fff}
+.t.lose{opacity:.45}
+.t:disabled{cursor:default;color:var(--mute);font-weight:400;font-style:italic;border-style:dashed}
+.t .nm{line-height:1.15;overflow-wrap:anywhere}
+.pts{margin-left:auto;font-size:12px;font-weight:600}
+.to{font-size:12px;color:var(--mute);margin-top:6px}
+
+/* tables */
+.pool{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.pool h3{font-size:24px;margin-bottom:8px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{font-size:12px;color:var(--mute);font-weight:600;text-align:right;padding:4px 6px}th:nth-child(2){text-align:left}
+td{padding:7px 6px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}
+td:nth-child(2){text-align:left;white-space:normal}
+td.tm{display:flex;align-items:center;gap:8px;font-weight:600}
+tr.q td:first-child{box-shadow:inset 4px 0 var(--win)}
+tr.q3 td:first-child{box-shadow:inset 4px 0 var(--acc)}
+tr.out{opacity:.5}
+.key{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:14px 0 0}
+.key i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.tie{margin-top:10px;padding:10px;border-radius:10px;background:light-dark(#fff2ec,#2a1710);border:1px solid var(--acc);font-size:14px}
+.tie .row{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
+.tie button{min-height:44px;padding:6px 12px;border-radius:8px;border:2px solid var(--acc);background:var(--card);font-weight:600;display:flex;gap:6px;align-items:center}
+.tie button.on{background:var(--acc);color:#fff}.tie .undo{border-color:var(--line);font-weight:400}
+
+/* bracket */
+.scroll{overflow-x:auto;padding-bottom:8px}
+.bk{display:grid;grid-template-columns:repeat(3,minmax(190px,1fr)) minmax(210px,1.1fr);gap:16px;min-width:900px}
+.col{display:flex;flex-direction:column}
+.cb{flex:1;display:flex;flex-direction:column;justify-content:space-around;gap:10px}
+.col h4{font-size:18px;color:var(--mute);margin-bottom:8px}
+.bx{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.bx small{display:block;font-size:11px;color:var(--mute);padding:3px 10px 0}
+.bx>div{display:flex;align-items:center;gap:8px;padding:6px 10px;margin:3px;border-radius:7px;font-weight:600}
+.bx .w{background:var(--goldbg);box-shadow:inset 0 0 0 2px var(--gold)}
+.bx .l{opacity:.5;font-weight:400}
+.fin .cb{justify-content:center}
+.champcard{margin:14px 0 6px;text-align:center;border:3px solid var(--gold);border-radius:16px;background:var(--goldbg);padding:14px 12px 12px;box-shadow:0 6px 22px #e2a90833}
+.crown{width:64px;height:44px;display:block;margin:-34px auto 6px;filter:drop-shadow(0 2px 2px #0003)}
+.champcard .cn{display:flex;gap:10px;align-items:center;justify-content:center;font-family:"Barlow Condensed";font-weight:800;font-size:30px;line-height:1.05}
+.champcard .flag{width:34px;height:25px}
+.champcard small{color:var(--mute);font-size:13px}
+.bronze{opacity:.85}

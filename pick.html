@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Make your bracket · RWC 2027 predictions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+.pubform{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;max-width:640px}
+.pubform label{display:block;font-weight:600;margin-bottom:6px}
+.pubform input{width:100%;font-size:18px;padding:12px;border-radius:10px;border:2px solid var(--line);background:var(--bg);min-height:48px}
+.check{list-style:none;padding:0;margin:14px 0}.check li{padding:3px 0}.check li::before{content:"○ ";color:var(--acc)}.check li.ok::before{content:"✓ ";color:var(--win)}
+#pmsg{margin-top:10px;font-size:15px}
+</style>
+</head>
+<body>
+<header>
+ <div class="wrap">
+  <div class="top">
+   <div><h1><a href="./">RWC 2027 predictions</a></h1><p>Pick every game, from Perth on 1 October to the final in Sydney on 13 November.</p></div>
+   <div class="prog" id="prog"></div>
+  </div>
+  <nav id="tabs"></nav>
+ </div>
+</header>
+<main class="wrap" id="view"></main>
+<script src="common.js"></script>
+<script type="module">
+import {publish,ready} from './db.js';
+{
+const KEY='rwc27-picks-v1';
+let s={p:{},t:{},k:{},name:''};
+try{const r=JSON.parse(localStorage.getItem(KEY));if(r&&r.p)s={name:'',...r}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}};
+let E=engine(s),busy=false;
+
+const btn=(attr,c,w,extra='')=>`<button class="t ${w===c?'win':w?'lose':''}" ${attr} data-w="${c}">${dot(c)}<span class="nm">${nm(c)}</span>${extra}</button>`;
+function card(f){const w=s.p[f[0]],plus=c=>w===c?'<span class="pts">+4</span>':'';
+ return `<div class="m"><div class="meta"><span class="chip">Pool ${f[3]}</span>${f[2]} · ${f[6]}</div><div class="pick">${btn(`data-m="${f[0]}"`,f[4],w,plus(f[4]))}<span class="v">v</span>${btn(`data-m="${f[0]}"`,f[5],w,plus(f[5]))}</div></div>`}
+function kcard(k){const a=E.team(k[5]),b=E.team(k[6]),w=E.kw(k[0]);
+ const side=(c,slot)=>c?btn(`data-k="${k[0]}"`,c,w):`<button class="t" disabled><span class="nm">${label(slot)}</span></button>`;
+ return `<div class="m"><div class="meta"><span class="chip ko">${k[1]}</span>${k[2]} · ${k[3]} · ${k[4]}</div><div class="pick">${side(a,k[5])}<span class="v">v</span>${side(b,k[6])}</div>${NEXT[k[0]]?`<div class="to">Winner goes to ${NEXT[k[0]]}</div>`:''}</div>`}
+function tieBox(t){let hint='';
+ if(t.codes.length===2&&t.L!=='3rd'){const f=F.find(f=>f[3]===t.L&&t.codes.includes(f[4])&&t.codes.includes(f[5])),w=s.p[f[0]];hint=`<div class="note">Tip: in your picks ${nm(w)} beat ${nm(t.codes.find(c=>c!==w))} head to head.</div>`}
+ return `<div class="tie"><b>Level on ${t.pts} points.</b> ${t.L==='3rd'?`Tap who gets the last ${t.need===1?'spot':t.need+' spots'}, best first.`:'Tap them in finishing order, top first.'}
+ <div class="row">${t.codes.map(c=>{const i=t.ord.indexOf(c);return `<button class="${i>=0?'on':''}" data-tie="${t.key}" data-c="${c}">${i>=0?(i+1)+'.':''}${dot(c)}${nm(c)}</button>`}).join('')}${t.ord.length?`<button class="undo" data-untie="${t.key}">Undo</button>`:''}</div>${hint}</div>`}
+
+function vRound(r){const days=[...new Set(r.g.map(f=>f[1]))],n=r.g.filter(f=>s.p[f[0]]).length;
+ return `<div class="head"><h2>Round ${r.n}</h2><span class="note">${r.d} · ${n} of 12 picked · tap a team to pick the winner, tap again to clear · local kick-off times</span></div>`+
+ days.map(d=>`<div class="day">${d}</div><div class="grid">${r.g.filter(f=>f[1]===d).map(card).join('')}</div>`).join('')+
+ `<div class="next"><a class="btn" href="#${r.n<3?'round-'+(r.n+1):'standings'}">${r.n<3?'Next: Round '+(r.n+1):'See the standings'} →</a></div>`}
+function poolCard(L){const p=E.pool(L),th=E.thirds();
+ const rows=p.rows.map((r,i)=>{let cl='';if(p.done)cl=i<2?'q':i===3?'out':(th&&th.q?(th.q.includes(L)?'q3':'out'):'');
+  return `<tr class="${cl}"><td>${p.done?i+1:'–'}</td><td class="tm">${dot(r.c)}${nm(r.c)}</td><td>${r.P}</td><td>${r.W}</td><td>${r.L}</td><td><b>${r.Pts}</b></td></tr>`}).join('');
+ return `<div class="pool"><h3>Pool ${L}</h3><table><thead><tr><th></th><th>Team</th><th>P</th><th>W</th><th>L</th><th>Pts</th></tr></thead><tbody>${rows}</tbody></table>${p.ties.map(tieBox).join('')}${!p.complete?`<div class="to">${p.picked} of 6 games picked</div>`:''}</div>`}
+function vStand(){const th=E.thirds();
+ let h=`<div class="head"><h2>Standings</h2><span class="note">4 points a win · no draws or bonus points · ties are yours to settle</span></div><div class="grid">${PL.map(poolCard).join('')}</div>
+ <div class="key"><span><i style="background:var(--win)"></i>Top two, through</span><span><i style="background:var(--acc)"></i>Best third, through</span><span>Faded: out</span></div>
+ <div class="head" style="margin-top:32px"><h2>Best third-placed teams</h2><span class="note">Four of six go through</span></div>`;
+ if(!th)h+=`<div class="warnbox">Finish every pool (all games picked and ties settled) to rank the thirds.</div>`;
+ else h+=`<div class="pool" style="max-width:560px"><table><thead><tr><th></th><th>Team</th><th>Pool</th><th>W</th><th>Pts</th></tr></thead><tbody>${th.list.map((r,i)=>`<tr class="${th.q?(th.q.includes(r.pl)?'q3':'out'):''}"><td>${i+1}</td><td class="tm">${dot(r.c)}${nm(r.c)}</td><td>${r.pl}</td><td>${r.W}</td><td><b>${r.Pts}</b></td></tr>`).join('')}</tbody></table>${th.tie?tieBox(th.tie):''}</div>`;
+ if(th&&th.q)h+=`<div class="next"><a class="btn" href="#knockouts">On to the knockouts →</a></div>`;
+ return h}
+function vKO(){const open=PL.filter(L=>!E.pool(L).done),th=E.thirds();
+ let h=`<div class="head"><h2>Knockouts</h2><span class="note">Teams fill in from your standings · change a pick and everything after it updates</span></div>`;
+ if(open.length)h+=`<div class="warnbox">Pool${open.length>1?'s':''} ${open.join(', ')} still need${open.length>1?'':'s'} picks or a tie settled, so some slots show who they're waiting for.</div>`;
+ else if(!th||!th.q)h+=`<div class="warnbox">Settle the tie for the last best-third spot on the Standings tab.</div>`;
+ const sec=(t,nos)=>`<div class="day">${t}</div><div class="grid">${nos.map(n=>kcard(KM[n])).join('')}</div>`;
+ return h+sec('Round of 16',[38,40,37,39,41,42,43,44])+sec('Quarter-finals',[45,46,47,48])+sec('Semi-finals',[49,50])+sec('Medal games',[52,51])+
+ `<div class="next"><a class="btn" href="#publish">Name it and publish →</a></div>`}
+function vPub(){const pc=Object.keys(s.p).length,ties=PL.every(L=>E.pool(L).done)&&E.thirds()&&E.thirds().q,kc=K.filter(k=>E.kw(k[0])).length;
+ const okName=s.name.trim().length>0,all=pc===36&&ties&&kc===16;
+ return `<div class="head"><h2>Publish your bracket</h2><span class="note">Once it's published it can't be changed, so check it first</span></div>
+ <div class="pubform"><label for="name">Your name</label><input id="name" maxlength="30" autocomplete="nickname" value="${esc(s.name)}" placeholder="e.g. Harry">
+ <ul class="check"><li class="${pc===36?'ok':''}">All 36 pool games picked (${pc}/36)</li><li class="${ties?'ok':''}">Pool ties and best thirds settled</li><li class="${kc===16?'ok':''}">All 16 knockout games picked (${kc}/16)</li><li class="${okName?'ok':''}" id="nameok">Name added</li></ul>
+ <button class="btn warn" id="pub" ${all&&ready?'':'disabled'}>Publish to the site</button>
+ <div id="pmsg" class="note">${!ready?'Publishing switches on once the database is connected.':all?'':'Finish the steps above to publish.'}</div></div>
+ ${all?`<h2 class="sh">Preview</h2>${summaryHTML(snapshot(s))}`:''}`}
+
+const TABS=[['round-1','Round 1'],['round-2','Round 2'],['round-3','Round 3'],['standings','Standings'],['knockouts','Knockouts'],['publish','Publish']];
+function render(){E=engine(s);const v=(location.hash||'#round-1').slice(1),cur=TABS.some(t=>t[0]===v)?v:'round-1';
+ const pc=Object.keys(s.p).length,kc=K.filter(k=>E.kw(k[0])).length;
+ document.getElementById('prog').innerHTML=`<div class="pg"><span>Pool games<b>${pc}/36</b></span><div class="bar"><i style="width:${pc/36*100}%"></i></div></div><div class="pg"><span>Knockouts<b>${kc}/16</b></span><div class="bar"><i style="width:${kc/16*100}%"></i></div></div>`;
+ const cnt=t=>t.startsWith('round')?` <small>${ROUNDS[+t.slice(-1)-1].g.filter(f=>s.p[f[0]]).length}/12</small>`:t==='knockouts'?` <small>${kc}/16</small>`:'';
+ document.getElementById('tabs').innerHTML=TABS.map(([id,t])=>`<a href="#${id}" ${id===cur?'aria-current="page"':''}>${t}${cnt(id)}</a>`).join('');
+ document.getElementById('view').innerHTML=cur.startsWith('round')?vRound(ROUNDS[+cur.slice(-1)-1]):cur==='standings'?vStand():cur==='knockouts'?vKO():vPub()}
+
+document.addEventListener('input',e=>{if(e.target.id!=='name')return;s.name=e.target.value;save();
+ const ok=s.name.trim().length>0;document.getElementById('nameok').className=ok?'ok':''});
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.id==='pub'){if(busy)return;const name=s.name.trim(),msg=document.getElementById('pmsg');
+  if(!name){msg.textContent='Add your name first.';document.getElementById('name').focus();return}
+  busy=true;b.disabled=true;b.textContent='Publishing…';
+  try{const id=await publish({name,...snapshot(s)});location.href='view.html?id='+encodeURIComponent(id)}
+  catch(x){busy=false;b.disabled=false;b.textContent='Publish to the site';msg.textContent="Couldn't publish: "+(x&&x.message||'check your connection and try again.')}
+  return}
+ if(b.dataset.m){const m=b.dataset.m;s.p[m]===b.dataset.w?delete s.p[m]:s.p[m]=b.dataset.w}
+ else if(b.dataset.k){const k=b.dataset.k;s.k[k]===b.dataset.w?delete s.k[k]:s.k[k]=b.dataset.w}
+ else if(b.dataset.tie){const o=s.t[b.dataset.tie]||(s.t[b.dataset.tie]=[]);if(!o.includes(b.dataset.c))o.push(b.dataset.c)}
+ else if(b.dataset.untie){(s.t[b.dataset.untie]||[]).pop()}
+ else return;
+ const y=scrollY;save();render();scrollTo(0,y)});
+addEventListener('hashchange',()=>{render();scrollTo(0,0)});
+render();
+}
+</script>
+</body>
+</html>

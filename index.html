@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RWC 2027 predictions</title>
+<meta name="description" content="Pick every game of Rugby World Cup 2027 and publish your bracket.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+.tally{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:22px}
+.tr{display:grid;grid-template-columns:minmax(120px,190px) minmax(0,1fr) 2.5em;gap:10px;align-items:center;padding:5px 0}
+.tr .tn{display:flex;gap:8px;align-items:center;font-weight:600}
+.tr .b{height:14px;border-radius:4px;background:var(--gold)}
+.tr span:last-child{text-align:right;font-weight:600}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:14px}
+.pc{display:block;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;transition:border-color .15s,transform .15s}
+.pc:hover{border-color:var(--gold);transform:translateY(-2px)}
+.pc h3{font-size:28px;overflow-wrap:anywhere}
+.pc .ch{display:flex;gap:10px;align-items:center;margin-top:12px;padding:8px 10px;border-radius:10px;background:var(--goldbg);box-shadow:inset 0 0 0 2px var(--gold);font-weight:700}
+.pc .ch .crown{width:30px;height:21px;flex:none;margin:0}
+.pc .f{font-size:14px;color:var(--mute);margin-top:8px}
+.empty{background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:28px;text-align:center}
+</style>
+</head>
+<body>
+<header>
+ <div class="wrap"><div class="top">
+  <div><h1><a href="./">RWC 2027 predictions</a></h1><p>Everyone's picks for Australia 2027, from the pools to the final.</p></div>
+  <a class="hbtn solid" href="pick.html">Make your bracket</a>
+ </div></div>
+</header>
+<main class="wrap" id="view"><p class="note">Loading brackets…</p></main>
+<script src="common.js"></script>
+<script type="module">
+import {list,ready} from './db.js';
+{
+const view=document.getElementById('view');
+const start=`<a class="btn warn" href="pick.html">Make your bracket</a>`;
+if(!ready)view.innerHTML=`<div class="empty"><h2>Almost ready</h2><p class="note">The bracket picker works now. Publishing switches on once the database is connected.</p>${start}</div>`;
+else list().then(all=>{
+  if(!all.length){view.innerHTML=`<div class="empty"><h2>No brackets yet</h2><p class="note">Be the first to pick every game and publish.</p>${start}</div>`;return}
+  const count={};for(const b of all)if(b.champion)count[b.champion]=(count[b.champion]||0)+1;
+  const top=Object.entries(count).sort((a,b)=>b[1]-a[1]),max=top[0]?top[0][1]:1;
+  view.innerHTML=`<div class="head"><h2>Who'll lift the cup?</h2><span class="note">${all.length} bracket${all.length>1?'s':''} published</span></div>
+  <div class="tally">${top.map(([c,n])=>`<div class="tr"><span class="tn">${dot(c)}${esc(nm(c))}</span><i class="b" style="width:${n/max*100}%"></i><span>${n}</span></div>`).join('')}</div>
+  <div class="head"><h2>Brackets</h2></div>
+  <div class="cards">${all.map(b=>{const f=(b.ko||{})[52]||{},ch=b.champion,ru=f.a===ch?f.b:f.a;
+   return `<a class="pc" href="view.html?id=${encodeURIComponent(b.id)}"><h3>${esc(b.name)}</h3>
+    <div class="ch">${CROWN}${dot(ch)}${esc(nm(ch))}</div><div class="f">Beat ${esc(nm(ru))} in the final</div></a>`}).join('')}</div>`;
+}).catch(x=>view.innerHTML=`<div class="warnbox">Couldn't load the brackets: ${esc(x&&x.message||'check your connection.')}</div>`);
+}
+</script>
+</body>
+</html>

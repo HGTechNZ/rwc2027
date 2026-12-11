@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bracket · RWC 2027 predictions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+.hero{display:flex;flex-wrap:wrap;gap:20px;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
+.hero h2{font-size:clamp(34px,6vw,54px)}
+.hero .champcard{margin:22px 0 0;min-width:240px}
+.copyrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+</style>
+</head>
+<body>
+<header>
+ <div class="wrap"><div class="top">
+  <div><h1><a href="./">RWC 2027 predictions</a></h1><p>One person's road to the final.</p></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="hbtn" href="./">All brackets</a><a class="hbtn solid" href="pick.html">Make yours</a></div>
+ </div></div>
+</header>
+<main class="wrap" id="view"><p class="note">Loading bracket…</p></main>
+<script src="common.js"></script>
+<script type="module">
+import {get} from './db.js';
+{
+const view=document.getElementById('view'),id=new URLSearchParams(location.search).get('id');
+const fail=t=>view.innerHTML=`<div class="warnbox">${esc(t)}</div><a class="btn" href="./">See all brackets</a>`;
+if(!id)fail('No bracket chosen.');
+else get(id).then(b=>{
+  if(!b)return fail("That bracket doesn't exist (it may have been removed).");
+  document.title=`${b.name}'s bracket · RWC 2027 predictions`;
+  const ch=b.champion,fin=(b.ko||{})[52]||{},runner=fin.a===ch?fin.b:fin.a;
+  view.innerHTML=`<div class="hero"><div><div class="note">Bracket by</div><h2>${esc(b.name)}</h2>
+   <p style="margin:8px 0 0">Picks <b>${esc(nm(ch))}</b> to beat ${esc(nm(runner))} in the final.</p>
+   <div class="copyrow"><button class="btn ghost" id="copy">Copy link to this bracket</button></div></div>
+   <div class="champcard">${CROWN}<div class="cn">${dot(ch)}${esc(nm(ch))}</div><small>World champions</small></div></div>
+   ${summaryHTML(b)}`;
+}).catch(x=>fail("Couldn't load this bracket: "+(x&&x.message||'check your connection.')));
+document.addEventListener('click',e=>{if(e.target.id!=='copy')return;const b=e.target;
+ navigator.clipboard.writeText(location.href).then(()=>b.textContent='Link copied',()=>b.textContent='Copy it from the address bar')});
+}
+</script>
+</body>
+</html>
